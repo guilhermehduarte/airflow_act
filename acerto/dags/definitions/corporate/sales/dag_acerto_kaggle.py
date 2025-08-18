@@ -19,7 +19,7 @@ STAGING_ZONE_PATH = "staging"
 CLEAN_ZONE_PATH = "send_clean_zone"
 KAGGLE_API_ENDPOINT = "api/v1/datasets/download/kyanyoga/sample-sales-data"
 BIGQUERY_PROJECT = "utility-subset-469219-a0" 
-BIGQUERY_DATASET = "corporate-sales"       
+BIGQUERY_DATASET = "corporate_sales"       
 BIGQUERY_TABLE = "acerto_sales_kaggle" 
 
 def trigger_dataform_workflow(project_id, repository_id, location, workspace_id, gcp_conn_id, schema, name):
