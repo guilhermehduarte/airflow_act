@@ -6,6 +6,7 @@ from operators.upload_to_gcs_file import UploadToGCSFile
 GCP_CONN_ID = "google_cloud_default"
 KAGGLE_CONN_ID = "kaggle_api"
 BUCKET_NAME = "staging-acerto"
+BUCKET_ARCHIVE = 'archive-acerto'
 STAGING_ZONE_PATH = "staging"
 CLEAN_ZONE_PATH = "send_clean_zone"
 KAGGLE_API_ENDPOINT = "api/v1/datasets/download/kyanyoga/sample-sales-data"
@@ -41,7 +42,7 @@ with DAG(
         gcp_conn_id=GCP_CONN_ID,
         source_bucket_name=BUCKET_NAME,
         source_file_path=STAGING_ZONE_PATH,
-        destination_bucket_name=BUCKET_NAME,
+        destination_bucket_name=BUCKET_ARCHIVE,
         destination_path=CLEAN_ZONE_PATH,
         delimiter=",",
         product_name="sales",
