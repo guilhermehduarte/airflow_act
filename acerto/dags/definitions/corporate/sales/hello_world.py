@@ -1,6 +1,10 @@
 from datetime import datetime
 from airflow import DAG
 from airflow.operators.python_operator import PythonOperator
+from utils.monitoring import Monitoring 
+
+monitoring = Monitoring()
+
 
 def print_hello():
     print("Hello World")
@@ -9,8 +13,10 @@ def print_hello():
 dag = DAG(
     'hello_world_ingestion',
     description='Uma DAG simples que imprime Hello World',
-    schedule_interval=None,  # Sem agendamento
+    schedule_interval=None,  
     start_date=datetime(2023, 1, 1),
+    on_success_callback=monitoring.success_callback,
+    on_failure_callback=monitoring.failure_callback,
     catchup=False
 )
 
