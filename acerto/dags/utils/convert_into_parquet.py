@@ -9,12 +9,12 @@ import xml.etree.ElementTree as ET
 import chardet
 import gzip
 from datetime import datetime
-from utils.file_manager import FileManager
+from utils.bucket_manager import BucketManager
 from typing import List, Dict, Any
 
 class ConvertIntoParquet:
     def __init__(self, bucket_name: str, gcp_conn_id: str):
-        self.file_manager = FileManager(bucket_name=bucket_name, gcp_conn_id=gcp_conn_id)
+        self.file_manager = BucketManager(bucket_name=bucket_name, gcp_conn_id=gcp_conn_id)
         self.files_processed = 0
         self.errors = 0
         self.bucket_name = bucket_name
