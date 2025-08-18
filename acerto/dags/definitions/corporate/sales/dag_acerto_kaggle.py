@@ -2,7 +2,9 @@ import pendulum
 import logging
 
 from airflow.models.dag import DAG
-from airflow.operators.python import PythonOperator
+from airflow.operators.python import PythonOperator, BranchPythonOperator
+from airflow.operators.dummy import DummyOperator  
+from airflow.operators.fail import FailOperator
 from airflow.models import Variable
 
 from operators.api_fetch_operator import ApiFetchOperator
@@ -12,9 +14,14 @@ from operators.validate_file_row_counts import ValidateFileRowCounts
 from utils.dataform import DataformJobManager
 from utils.monitoring import Monitoring 
 
-
 monitoring = Monitoring()
 
+def check_generate_error():
+    generate_error = Variable.get("GENERATE_ERROR", default_var="false")
+    if generate_error.lower() == "true":
+        return "fetch_sales_data_from_api"
+    else:
+        return "fail_dag_purposefully"
 
 def trigger_dataform_workflow(project_id, repository_id, location, workspace_id, gcp_conn_id, schema, name):
     job_manager = DataformJobManager(project_id, location, repository_id, workspace_id, gcp_conn_id)
@@ -39,6 +46,18 @@ with DAG(
     on_success_callback=monitoring.success_callback,
     on_failure_callback=monitoring.failure_callback,
 ) as dag:
+    
+    start = DummyOperator(task_id="start")  
+    
+    check_condition = BranchPythonOperator(
+        task_id="check_generate_error_condition",
+        python_callable=check_generate_error
+    )
+    
+    fail_dag_purposefully = FailOperator(
+        task_id="fail_dag_purposefully",
+        trigger_rule="all_done"
+    )
     
     fetch_sales_data_from_api = ApiFetchOperator(
         task_id="fetch_sales_data_from_api",
@@ -75,7 +94,6 @@ with DAG(
             'corporate_sales',
             'acerto_sales_kaggle',
         ],
-        dag=dag
     )
 
     validate_row_counts = ValidateFileRowCounts(
@@ -85,8 +103,16 @@ with DAG(
         dataset_id=Variable.get("BIGQUERY_DATASET"),
         table_id=Variable.get("BIGQUERY_TABLE"),
         task_id_xcom="transform_sales_data_to_parquet",
-        location = "us-central1",
+        location="us-central1",
         file_name_column="file_name",
     )
+    
+    end = DummyOperator( 
+        task_id="end",
+        trigger_rule="none_failed_or_skipped"
+    )
 
-    fetch_sales_data_from_api >> transform_sales_data_to_parquet >> dataform_clean_task >> validate_row_counts
+    start >> check_condition
+    check_condition >> [fetch_sales_data_from_api, fail_dag_purposefully]
+    fetch_sales_data_from_api >> transform_sales_data_to_parquet >> dataform_clean_task >> validate_row_counts >> end
+    fail_dag_purposefully >> end
