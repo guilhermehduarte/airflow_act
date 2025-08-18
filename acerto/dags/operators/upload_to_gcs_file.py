@@ -45,12 +45,14 @@ class UploadToGCSFile(BaseOperator):
         logging.info(f"Listing files in source path: gs://{self.source_bucket_name}/{self.source_file_path}")
         files = source_fm.list_files(self.source_file_path)
 
+        ti = context['ti']
         if not files:
             logging.info("No files found to process.")
+            ti.xcom_push(key='file_row_counts', value={})
             return
 
         processed_files_count = 0
-        total_rows_processed = 0 
+        file_row_counts = {}
 
         for index, file_path in enumerate(files, start=1):
             if self.product_name in file_path and not file_path.endswith('/'):
@@ -74,11 +76,8 @@ class UploadToGCSFile(BaseOperator):
                         continue
                     
                     logging.info(f"Reading data from extracted file: {path_to_read}")
-
                     df = None
-
                     try:
-                        logging.info(f"Attempting to read and parse data from extracted file: {path_to_read}")
                         df = pd.read_csv(path_to_read, sep=self.delimiter, dtype=str, engine='python', encoding='latin-1')
                     except Exception as e:
                         error_msg = f"Failed to read or parse the CSV file '{original_filename}'. It may be corrupted or malformed. Error: {e}"
@@ -86,13 +85,12 @@ class UploadToGCSFile(BaseOperator):
                         raise
 
                     if df.empty:
-                        error_msg = f"File '{original_filename}' was parsed successfully but is empty."
-                        logging.error(error_msg)
-                        raise ValueError(error_msg)
-                    
-                    file_row_count = len(df) 
-                    total_rows_processed += file_row_count
-                    logging.info(f"Successfully read and validated file. DataFrame contains {file_row_count} rows.")
+                        logging.warning(f"File '{original_filename}' is empty. Storing count as 0.")
+                        file_row_counts[original_filename] = 0
+                    else:
+                        file_row_count = len(df)
+                        file_row_counts[original_filename] = file_row_count
+                        logging.info(f"File '{original_filename}' contains {file_row_count} rows.")
 
                     df['cod_orgm'] = self.cod_orgm
                     df['cod_source'] = self.cod_source
@@ -122,9 +120,9 @@ class UploadToGCSFile(BaseOperator):
 
                 except Exception as e:
                     logging.error(f"Failed to process file {file_path}: {e}")
+                    raise
                 
                 finally:
-
                     logging.debug("Starting cleanup for this iteration.")
                     if local_compressed_path and os.path.exists(local_compressed_path):
                         os.remove(local_compressed_path)
@@ -135,11 +133,8 @@ class UploadToGCSFile(BaseOperator):
         
         logging.info(f"Processing completed: {processed_files_count}/{len(files)} files processed successfully.")
         
-       
-        ti = context['ti']
-        ti.xcom_push(key='total_rows_processed', value=total_rows_processed)
-        logging.info(f"Pushed total processed rows to XCom: {total_rows_processed}")
-
+        ti.xcom_push(key='file_row_counts', value=file_row_counts)
+        logging.info(f"Pushed file row counts to XCom: {file_row_counts}")
 
     def extract_zip(self, local_path: str, extract_dir: str) -> str:
         logging.info(f"Extracting ZIP archive '{local_path}' to unique directory '{extract_dir}'")
