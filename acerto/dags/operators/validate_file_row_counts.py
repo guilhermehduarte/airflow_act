@@ -25,6 +25,7 @@ class ValidateFileRowCounts(BaseOperator):
         self.file_name_column = file_name_column
 
     def execute(self, context):
+
         ti = context['ti']
         file_row_counts = ti.xcom_pull(
             task_ids=self.task_id_xcom,
@@ -59,12 +60,9 @@ class ValidateFileRowCounts(BaseOperator):
         """
         
         logging.info(f"Executing BigQuery query for specific files:\n{query}")
+        records = bq_hook.get_records(sql=query, location=self.location)
         
-        client = bq_hook.get_client()
-        query_job = client.query(query, location=self.location)
-        records = query_job.result()
-        
-        bq_counts = {record.file_name: record.row_count for record in records}
+        bq_counts = {record[0]: record[1] for record in records}
         logging.info(f"Row counts in BigQuery for queried files: {bq_counts}")
         
         validation_results = {}
