@@ -12,15 +12,16 @@ class ValidateFileRowCounts(BaseOperator):
                  dataset_id: str,
                  table_id: str,
                  task_id_xcom: str,
+                 location: str = 'us-central-1',
                  file_name_column: str = 'file_name',
                  *args, **kwargs):
-
         super().__init__(*args, **kwargs)
         self.gcp_conn_id = gcp_conn_id
         self.project_id = project_id
         self.dataset_id = dataset_id
         self.table_id = table_id
         self.task_id_xcom = task_id_xcom
+        self.location = location
         self.file_name_column = file_name_column
 
     def execute(self, context):
@@ -38,7 +39,8 @@ class ValidateFileRowCounts(BaseOperator):
         
         bq_hook = BigQueryHook(
             gcp_conn_id=self.gcp_conn_id,
-            use_legacy_sql=False
+            use_legacy_sql=False,
+            location=self.location
         )
         
         file_names = list(file_row_counts.keys())
@@ -58,7 +60,7 @@ class ValidateFileRowCounts(BaseOperator):
         """
         
         logging.info(f"Executing BigQuery query for specific files:\n{query}")
-        records = bq_hook.get_records(sql=query)
+        records = bq_hook.get_records(sql=query, location=self.location)
         
         bq_counts = {record[0]: record[1] for record in records}
         logging.info(f"Row counts in BigQuery for queried files: {bq_counts}")

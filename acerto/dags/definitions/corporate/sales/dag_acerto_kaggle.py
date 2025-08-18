@@ -1,4 +1,6 @@
 import pendulum
+import logging
+
 from airflow.models.dag import DAG
 from airflow.operators.python import PythonOperator
 from airflow.models import Variable
@@ -87,6 +89,7 @@ with DAG(
         dataset_id=BIGQUERY_DATASET,
         table_id=BIGQUERY_TABLE,
         task_id_xcom="transform_sales_data_to_parquet",
+        location = "us-central-1"
         file_name_column="file_name",
     )
 
