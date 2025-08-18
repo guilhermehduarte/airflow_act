@@ -90,7 +90,7 @@ class UploadToGCSFile(BaseOperator):
                         raise ValueError(error_msg)
                     
                     logging.info(f"Successfully read and validated file. DataFrame contains {len(df)} rows.")
-                    
+
                     df['cod_orgm'] = self.cod_orgm
                     df['cod_source'] = self.cod_source
                     df['file_name'] = original_filename
@@ -100,7 +100,7 @@ class UploadToGCSFile(BaseOperator):
                     local_parquet_path = f"/tmp/{parquet_filename}"
                     df.to_parquet(local_parquet_path, index=False)
 
-                    destination_blob_path = os.path.join(self.destination_path, parquet_filename)
+                    destination_blob_path = os.path.join(self.destination_path, self.context_name, self.product_name, parquet_filename)
                     logging.info(f"Uploading final Parquet to: gs://{self.destination_bucket_name}/{destination_blob_path}")
                     source_fm.upload_file(local_parquet_path, destination_blob_path)
                     
