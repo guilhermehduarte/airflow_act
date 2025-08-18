@@ -5,13 +5,13 @@ from airflow.providers.google.cloud.hooks.gcs import GCSHook
 from google.api_core.exceptions import TooManyRequests
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
 
-class FileManager:
+class BucketManager:
     def __init__(self, bucket_name: str, gcp_conn_id: str):
        
         self.bucket_name = bucket_name
         self.gcp_conn_id = gcp_conn_id
 
-        logging.info(f"Initializing FileManager with bucket {bucket_name} and connection {gcp_conn_id}")
+        logging.info(f"Initializing BucketManager with bucket {bucket_name} and connection {gcp_conn_id}")
     
         self.gcs_hook = GCSHook(gcp_conn_id=self.gcp_conn_id)
         self.client = self.gcs_hook.get_conn()
