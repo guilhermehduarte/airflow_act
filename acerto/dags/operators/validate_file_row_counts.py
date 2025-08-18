@@ -60,7 +60,7 @@ class ValidateFileRowCounts(BaseOperator):
         """
         
         logging.info(f"Executing BigQuery query for specific files:\n{query}")
-        records = bq_hook.get_records(sql=query, location=self.location)
+        records = bq_hook.get_records(sql=query)
         
         bq_counts = {record[0]: record[1] for record in records}
         logging.info(f"Row counts in BigQuery for queried files: {bq_counts}")
