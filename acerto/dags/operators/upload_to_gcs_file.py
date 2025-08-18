@@ -50,6 +50,7 @@ class UploadToGCSFile(BaseOperator):
             return
 
         processed_files_count = 0
+
         for index, file_path in enumerate(files, start=1):
             if self.product_name in file_path and not file_path.endswith('/'):
                 original_filename = os.path.basename(file_path)
@@ -72,8 +73,24 @@ class UploadToGCSFile(BaseOperator):
                         continue
                     
                     logging.info(f"Reading data from extracted file: {path_to_read}")
-                    df = pd.read_csv(path_to_read, sep=self.delimiter, dtype=str, engine='python', encoding='latin-1')
 
+                    df = None
+
+                    try:
+                        logging.info(f"Attempting to read and parse data from extracted file: {path_to_read}")
+                        df = pd.read_csv(path_to_read, sep=self.delimiter, dtype=str, engine='python', encoding='latin-1')
+                    except Exception as e:
+                        error_msg = f"Failed to read or parse the CSV file '{original_filename}'. It may be corrupted or malformed. Error: {e}"
+                        logging.error(error_msg)
+                        raise
+
+                    if df.empty:
+                        error_msg = f"File '{original_filename}' was parsed successfully but is empty."
+                        logging.error(error_msg)
+                        raise ValueError(error_msg)
+                    
+                    logging.info(f"Successfully read and validated file. DataFrame contains {len(df)} rows.")
+                    
                     df['cod_orgm'] = self.cod_orgm
                     df['cod_source'] = self.cod_source
                     df['file_name'] = original_filename
@@ -85,7 +102,7 @@ class UploadToGCSFile(BaseOperator):
 
                     destination_blob_path = os.path.join(self.destination_path, parquet_filename)
                     logging.info(f"Uploading final Parquet to: gs://{self.destination_bucket_name}/{destination_blob_path}")
-                    dest_fm.upload_file(local_parquet_path, destination_blob_path)
+                    source_fm.upload_file(local_parquet_path, destination_blob_path)
                     
                     now = datetime.now()
                     historical_original_path = f"historical/batch/{self.context_name}/{self.product_name}/{now.strftime('%Y/%m/%d')}/original/{original_filename}"
