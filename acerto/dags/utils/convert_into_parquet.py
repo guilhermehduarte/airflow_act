@@ -74,7 +74,7 @@ class ConvertIntoParquet:
             file_type = os.path.splitext(input_file_path)[-1].lower()[1:]
         
         try:
-            elif file_type in ['csv', 'txt']:
+            if file_type in ['csv', 'txt']:
                 df = self.convert_csv_to_df(input_file_path, delimiter)
             else:
                 raise ValueError(f"Unsupported file type: {file_type}")

@@ -1,4 +1,3 @@
-
 import pendulum
 from airflow.models.dag import DAG
 from operators.api_fetch_operator import ApiFetchOperator
