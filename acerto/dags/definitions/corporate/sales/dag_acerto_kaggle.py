@@ -1,10 +1,10 @@
 import pendulum
 import logging
+from airflow.exceptions import AirflowFailException
 
 from airflow.models.dag import DAG
 from airflow.operators.python import PythonOperator, BranchPythonOperator
-from airflow.operators.dummy import DummyOperator  
-from airflow.operators.fail import FailOperator
+from airflow.operators.dummy import DummyOperator
 from airflow.models import Variable
 
 from operators.api_fetch_operator import ApiFetchOperator
@@ -22,6 +22,9 @@ def check_generate_error():
         return "fetch_sales_data_from_api"
     else:
         return "fail_dag_purposefully"
+
+def fail_purposefully():
+    raise AirflowFailException("Failing the DAG purposefully as GENERATE_ERROR is false")
 
 def trigger_dataform_workflow(project_id, repository_id, location, workspace_id, gcp_conn_id, schema, name):
     job_manager = DataformJobManager(project_id, location, repository_id, workspace_id, gcp_conn_id)
@@ -47,15 +50,16 @@ with DAG(
     on_failure_callback=monitoring.failure_callback,
 ) as dag:
     
-    start = DummyOperator(task_id="start")  
+    start = DummyOperator(task_id="start")
     
     check_condition = BranchPythonOperator(
         task_id="check_generate_error_condition",
         python_callable=check_generate_error
     )
     
-    fail_dag_purposefully = FailOperator(
+    fail_dag_purposefully = PythonOperator(
         task_id="fail_dag_purposefully",
+        python_callable=fail_purposefully,
         trigger_rule="all_done"
     )
     
@@ -107,7 +111,7 @@ with DAG(
         file_name_column="file_name",
     )
     
-    end = DummyOperator( 
+    end = DummyOperator(
         task_id="end",
         trigger_rule="none_failed_or_skipped"
     )
