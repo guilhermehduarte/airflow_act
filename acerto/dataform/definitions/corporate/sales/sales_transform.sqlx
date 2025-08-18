@@ -1,0 +1,7 @@
+config {
+  type: "operations",
+  name: "sales_acerto",
+  tags: ["init"]
+}
+
+select * from 1
