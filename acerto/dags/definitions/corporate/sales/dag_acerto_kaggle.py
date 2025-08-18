@@ -1,7 +1,10 @@
 import pendulum
 from airflow.models.dag import DAG
 from operators.api_fetch_operator import ApiFetchOperator
-from operators.upload_to_gcs_file import UploadToGCSFile 
+from operators.upload_to_gcs_file import UploadToGCSFile
+from operators.validate_file_row_counts import ValidateFileRowCounts
+from utils.dataform import DataformJobManager
+
 
 GCP_CONN_ID = "google_cloud_default"
 KAGGLE_CONN_ID = "kaggle_api"
@@ -10,6 +13,14 @@ BUCKET_ARCHIVE = 'archive-acerto'
 STAGING_ZONE_PATH = "staging"
 CLEAN_ZONE_PATH = "send_clean_zone"
 KAGGLE_API_ENDPOINT = "api/v1/datasets/download/kyanyoga/sample-sales-data"
+BIGQUERY_PROJECT = "utility-subset-469219-a0" 
+BIGQUERY_DATASET = "corporate-sales"       
+BIGQUERY_TABLE = "acerto_sales_kaggle" 
+
+def trigger_dataform_workflow(project_id, repository_id, location, workspace_id, gcp_conn_id, schema, name):
+    job_manager = DataformJobManager(project_id, location, repository_id, workspace_id, gcp_conn_id)
+    job_manager.trigger_job(project_id, schema, name)
+    logging.info(f"Dataform job for {project_id}.{schema}.{name} triggered successfully")
 
 default_args = {
     'owner': 'eng_dados_acerto',
@@ -51,4 +62,29 @@ with DAG(
         cod_source="AC4BA34C9218A72270D305D2DE643C92",
     )
 
-    fetch_sales_data_from_api >> transform_sales_data_to_parquet
+    dataform_clean_task = PythonOperator(
+        task_id='dataform_clean_trigger',
+        python_callable=trigger_dataform_workflow,
+        op_args=[
+            Variable.get("DATAFORM_PROJECT"),
+            Variable.get("DATAFORM_REPOSITORY_ID"),
+            'us-central1',
+            Variable.get("DATAFORM_WORKSPACE_ID"),
+            Variable.get("GCP_CONN_ID"),
+            'corporate_sales',
+            'acerto_sales_kaggle',
+        ],
+        dag=dag
+    )
+
+    validate_row_counts = ValidateFileRowCounts(
+        task_id="validate_row_counts",
+        gcp_conn_id=GCP_CONN_ID,
+        project_id=BIGQUERY_PROJECT,
+        dataset_id=BIGQUERY_DATASET,
+        table_id=BIGQUERY_TABLE,
+        task_id_xcom="transform_sales_data_to_parquet",
+        file_name_column="file_name",
+    )
+
+    fetch_sales_data_from_api >> transform_sales_data_to_parquet >> dataform_clean_task >> validate_row_counts

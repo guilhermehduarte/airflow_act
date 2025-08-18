@@ -8,9 +8,6 @@ from airflow.hooks.http_hook import HttpHook
 from utils.bucket_manager import BucketManager
 
 class ApiFetchOperator(BaseOperator):
-
-    template_fields = ('endpoint', 'gcs_destination_path')
-
     @apply_defaults
     def __init__(self,
                  http_conn_id: str,
@@ -53,9 +50,7 @@ class ApiFetchOperator(BaseOperator):
             if not response.content:
                 raise ValueError("API returned an empty response body.")
 
-            # NOMEAÇÃO AUTOMÁTICA USANDO O TASK_ID
             timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-            # O nome base é o ID da tarefa, e a extensão é fixa como .zip
             final_gcs_filename = f"{self.task_id}_{timestamp}.zip"
             local_file_path = f"/tmp/{final_gcs_filename}"
             
