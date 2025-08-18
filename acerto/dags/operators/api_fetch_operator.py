@@ -1,6 +1,5 @@
 import logging
 import os
-import re
 import requests
 from datetime import datetime
 from airflow.models import BaseOperator
@@ -54,9 +53,10 @@ class ApiFetchOperator(BaseOperator):
             if not response.content:
                 raise ValueError("API returned an empty response body.")
 
-            base_name, extension = self.get_filename_parts_from_headers(response)
+            # NOMEAÇÃO AUTOMÁTICA USANDO O TASK_ID
             timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-            final_gcs_filename = f"{base_name}_{timestamp}{extension}"
+            # O nome base é o ID da tarefa, e a extensão é fixa como .zip
+            final_gcs_filename = f"{self.task_id}_{timestamp}.zip"
             local_file_path = f"/tmp/{final_gcs_filename}"
             
             logging.info(f"Saving response to temporary file: {local_file_path}")
@@ -80,16 +80,3 @@ class ApiFetchOperator(BaseOperator):
             if local_file_path and os.path.exists(local_file_path):
                 logging.info(f"Removing temporary file: {local_file_path}")
                 os.remove(local_file_path)
-
-    def get_filename_parts_from_headers(self, response) -> tuple[str, str]:
-        content_disposition = response.headers.get('content-disposition')
-        if content_disposition:
-            filename_match = re.search(r'filename="?([^"]+)"?', content_disposition)
-            if filename_match:
-                filename = filename_match.group(1)
-                base_name, extension = os.path.splitext(filename)
-                if extension:
-                    logging.info(f"Detected filename '{base_name}' and extension '{extension}' from API headers.")
-                    return base_name, extension
-        
-        raise ValueError("Could not determine filename from 'Content-Disposition' header.")
