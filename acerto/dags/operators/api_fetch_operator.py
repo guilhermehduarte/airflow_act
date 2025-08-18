@@ -54,7 +54,7 @@ class ApiFetchOperator(BaseOperator):
             if not response.content:
                 raise ValueError("API returned an empty response body.")
 
-            base_name, extension = self._get_filename_parts_from_headers(response)
+            base_name, extension = self.get_filename_parts_from_headers(response)
             timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
             final_gcs_filename = f"{base_name}_{timestamp}{extension}"
             local_file_path = f"/tmp/{final_gcs_filename}"
@@ -81,7 +81,7 @@ class ApiFetchOperator(BaseOperator):
                 logging.info(f"Removing temporary file: {local_file_path}")
                 os.remove(local_file_path)
 
-    def _get_filename_parts_from_headers(self, response) -> tuple[str, str]:
+    def get_filename_parts_from_headers(self, response) -> tuple[str, str]:
         content_disposition = response.headers.get('content-disposition')
         if content_disposition:
             filename_match = re.search(r'filename="?([^"]+)"?', content_disposition)
