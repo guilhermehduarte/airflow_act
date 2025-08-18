@@ -12,7 +12,7 @@ class ValidateFileRowCounts(BaseOperator):
                  dataset_id: str,
                  table_id: str,
                  task_id_xcom: str,
-                 location: str = 'us-central-1',
+                 location: str = 'us-central1',
                  file_name_column: str = 'file_name',
                  *args, **kwargs):
         super().__init__(*args, **kwargs)
