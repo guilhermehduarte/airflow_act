@@ -72,7 +72,7 @@ class UploadToGCSFile(BaseOperator):
                         continue
                     
                     logging.info(f"Reading data from extracted file: {path_to_read}")
-                    df = pd.read_csv(path_to_read, sep=self.delimiter, dtype=str, engine='python')
+                    df = pd.read_csv(path_to_read, sep=self.delimiter, dtype=str, engine='python', encoding='latin-1')
 
                     df['cod_orgm'] = self.cod_orgm
                     df['cod_source'] = self.cod_source
