@@ -50,6 +50,7 @@ class UploadToGCSFile(BaseOperator):
             return
 
         processed_files_count = 0
+        total_rows_processed = 0 
 
         for index, file_path in enumerate(files, start=1):
             if self.product_name in file_path and not file_path.endswith('/'):
@@ -89,7 +90,9 @@ class UploadToGCSFile(BaseOperator):
                         logging.error(error_msg)
                         raise ValueError(error_msg)
                     
-                    logging.info(f"Successfully read and validated file. DataFrame contains {len(df)} rows.")
+                    file_row_count = len(df) 
+                    total_rows_processed += file_row_count
+                    logging.info(f"Successfully read and validated file. DataFrame contains {file_row_count} rows.")
 
                     df['cod_orgm'] = self.cod_orgm
                     df['cod_source'] = self.cod_source
@@ -131,6 +134,11 @@ class UploadToGCSFile(BaseOperator):
                         shutil.rmtree(extract_dir, ignore_errors=True)
         
         logging.info(f"Processing completed: {processed_files_count}/{len(files)} files processed successfully.")
+        
+       
+        ti = context['ti']
+        ti.xcom_push(key='total_rows_processed', value=total_rows_processed)
+        logging.info(f"Pushed total processed rows to XCom: {total_rows_processed}")
 
 
     def extract_zip(self, local_path: str, extract_dir: str) -> str:
