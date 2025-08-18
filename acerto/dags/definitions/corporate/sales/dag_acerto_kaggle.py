@@ -11,17 +11,6 @@ from operators.validate_file_row_counts import ValidateFileRowCounts
 from utils.dataform import DataformJobManager
 
 
-GCP_CONN_ID = "google_cloud_default"
-KAGGLE_CONN_ID = "kaggle_api"
-BUCKET_NAME = "staging-acerto"
-BUCKET_ARCHIVE = 'archive-acerto'
-STAGING_ZONE_PATH = "staging"
-CLEAN_ZONE_PATH = "send_clean_zone"
-KAGGLE_API_ENDPOINT = "api/v1/datasets/download/kyanyoga/sample-sales-data"
-BIGQUERY_PROJECT = "utility-subset-469219-a0" 
-BIGQUERY_DATASET = "corporate_sales"       
-BIGQUERY_TABLE = "acerto_sales_kaggle" 
-
 def trigger_dataform_workflow(project_id, repository_id, location, workspace_id, gcp_conn_id, schema, name):
     job_manager = DataformJobManager(project_id, location, repository_id, workspace_id, gcp_conn_id)
     job_manager.trigger_job(project_id, schema, name)
@@ -46,20 +35,20 @@ with DAG(
     
     fetch_sales_data_from_api = ApiFetchOperator(
         task_id="fetch_sales_data_from_api",
-        http_conn_id=KAGGLE_CONN_ID,
-        gcp_conn_id=GCP_CONN_ID,
-        endpoint=KAGGLE_API_ENDPOINT,
-        destination_bucket_name=BUCKET_NAME,
-        gcs_destination_path=STAGING_ZONE_PATH,
+        http_conn_id=Variable.get("KAGGLE_CONN_ID"),
+        gcp_conn_id=Variable.get("GCP_CONN_ID"),
+        endpoint=Variable.get("KAGGLE_API_ENDPOINT"),
+        destination_bucket_name=Variable.get("BUCKET_RAW_NAME"),
+        gcs_destination_path=Variable.get("STAGING_ZONE_PATH"),
     )
 
     transform_sales_data_to_parquet = UploadToGCSFile(
         task_id="transform_sales_data_to_parquet",
-        gcp_conn_id=GCP_CONN_ID,
-        source_bucket_name=BUCKET_NAME,
-        source_file_path=STAGING_ZONE_PATH,
-        destination_bucket_name=BUCKET_ARCHIVE,
-        destination_path=CLEAN_ZONE_PATH,
+        gcp_conn_id=Variable.get("GCP_CONN_ID"),
+        source_bucket_name=Variable.get("BUCKET_RAW_NAME"),
+        source_file_path=Variable.get("STAGING_ZONE_PATH"),
+        destination_bucket_name=Variable.get("BUCKET_ARCHIVE"),
+        destination_path=Variable.get("CLEAN_ZONE_PATH"),
         delimiter=",",
         product_name="sales",
         context_name="corporate",
@@ -84,10 +73,10 @@ with DAG(
 
     validate_row_counts = ValidateFileRowCounts(
         task_id="validate_row_counts",
-        gcp_conn_id=GCP_CONN_ID,
-        project_id=BIGQUERY_PROJECT,
-        dataset_id=BIGQUERY_DATASET,
-        table_id=BIGQUERY_TABLE,
+        gcp_conn_id=Variable.get("GCP_CONN_ID"),
+        project_id=Variable.get("BIGQUERY_PROJECT"),
+        dataset_id=Variable.get("BIGQUERY_DATASET"),
+        table_id=Variable.get("BIGQUERY_TABLE"),
         task_id_xcom="transform_sales_data_to_parquet",
         location = "us-central1",
         file_name_column="file_name",
