@@ -64,9 +64,9 @@ class UploadToGCSFile(BaseOperator):
 
                     if zipfile.is_zipfile(local_compressed_path):
                         extract_dir = f"/tmp/unzipped_{datetime.now().strftime('%Y%m%d%H%M%S%f')}"
-                        path_to_read = self._extract_zip(local_compressed_path, extract_dir)
+                        path_to_read = self.extract_zip(local_compressed_path, extract_dir)
                     elif local_compressed_path.endswith(".gz"):
-                        path_to_read = self._extract_gzip(local_compressed_path)
+                        path_to_read = self.extract_gzip(local_compressed_path)
                     else:
                         logging.warning(f"File {original_filename} is not a zip or gz file. Skipping.")
                         continue
@@ -116,7 +116,7 @@ class UploadToGCSFile(BaseOperator):
         logging.info(f"Processing completed: {processed_files_count}/{len(files)} files processed successfully.")
 
 
-    def _extract_zip(self, local_path: str, extract_dir: str) -> str:
+    def extract_zip(self, local_path: str, extract_dir: str) -> str:
         logging.info(f"Extracting ZIP archive '{local_path}' to unique directory '{extract_dir}'")
         os.makedirs(extract_dir, exist_ok=True)
         with zipfile.ZipFile(local_path, 'r') as zip_ref:
@@ -130,7 +130,7 @@ class UploadToGCSFile(BaseOperator):
         
         raise FileNotFoundError(f"No .csv or .txt file found in the ZIP archive: {local_path}")
 
-    def _extract_gzip(self, local_path: str) -> str:
+    def extract_gzip(self, local_path: str) -> str:
         extracted_path = local_path[:-3]
         logging.info(f"Extracting GZIP archive '{local_path}' to '{extracted_path}'")
         with gzip.open(local_path, 'rb') as gz_file:
