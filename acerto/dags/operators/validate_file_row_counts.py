@@ -5,7 +5,6 @@ from airflow.utils.decorators import apply_defaults
 from airflow.providers.google.cloud.hooks.bigquery import BigQueryHook
 
 class ValidateFileRowCounts(BaseOperator):
-    @apply_defaults
     def __init__(self,
                  gcp_conn_id: str,
                  project_id: str,

@@ -10,7 +10,6 @@ from airflow.utils.decorators import apply_defaults
 from utils.bucket_manager import BucketManager
 
 class UploadToGCSFile(BaseOperator):
-    @apply_defaults
     def __init__(self,
                  gcp_conn_id: str,
                  source_bucket_name: str,
