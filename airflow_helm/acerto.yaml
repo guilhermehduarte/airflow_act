@@ -1,0 +1,74 @@
+executor: KubernetesExecutor
+
+webserverSecretKey: "airflow-secret"
+fernetKey: "o-O6e1855-1BMUExNeD7K9ZtOyDGd6akvYtQiaHmyeg="
+
+config:
+  core:
+    load_examples: 'False'
+    load_default_connections: 'False'
+    test_connection: 'Enabled'
+  kubernetes:
+    delete_worker_pods: true
+  webserver:
+    rbac: 'True'
+    warn_deployment_exposure: False
+  scheduler:
+    scheduler_zombie_task_threshold: 600
+  logging:
+    remote_logging: 'True'
+    remote_log_conn_id: "google_cloud_default"
+    remote_base_log_folder: "gs://airflow-acerto/logs"
+
+dags:
+  gitSync:
+    enabled: true
+    repo: https://github.com/guilhermehduarte/airflow_act.git
+    branch: main
+    rev: HEAD
+    credentialsSecret: github-credentials
+    subPath: airlow_act/dags
+    depth: 1
+    wait: 40
+
+scheduler:
+  replicas: 1
+
+webserver:
+  resources:
+    requests:
+      memory: "3Gi"
+      cpu: "1000m"
+    limits:
+      memory: "4Gi"
+      cpu: "2000m"
+  startupProbe:
+    timeoutSeconds: 30
+    failureThreshold: 30
+    periodSeconds: 20
+  livenessProbe:
+    timeoutSeconds: 20
+    periodSeconds: 30
+    failureThreshold: 10
+
+postgresql:
+  enabled: true
+
+redis:
+  enabled: false
+
+data:
+  metadataSecretName: airflow-secret
+
+triggerer:
+  enabled: true
+
+flower:
+  enabled: false
+
+ingress:
+  enabled: false
+
+createUserJob:
+  useHelmHooks: false
+  applyCustomEnv: false
