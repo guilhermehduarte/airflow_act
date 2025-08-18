@@ -1,5 +1,8 @@
 import pendulum
 from airflow.models.dag import DAG
+from airflow.operators.python import PythonOperator
+from airflow.models import Variable
+
 from operators.api_fetch_operator import ApiFetchOperator
 from operators.upload_to_gcs_file import UploadToGCSFile
 from operators.validate_file_row_counts import ValidateFileRowCounts
