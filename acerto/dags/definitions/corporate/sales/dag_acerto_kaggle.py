@@ -8,7 +8,12 @@ from airflow.models import Variable
 from operators.api_fetch_operator import ApiFetchOperator
 from operators.upload_to_gcs_file import UploadToGCSFile
 from operators.validate_file_row_counts import ValidateFileRowCounts
+
 from utils.dataform import DataformJobManager
+from utils.monitoring import Monitoring 
+
+
+monitoring = Monitoring()
 
 
 def trigger_dataform_workflow(project_id, repository_id, location, workspace_id, gcp_conn_id, schema, name):
@@ -31,6 +36,8 @@ with DAG(
     schedule=None,
     catchup=False,
     tags=["acerto", "corporate", "batch", "sales"],
+    on_success_callback=monitoring.success_callback,
+    on_failure_callback=monitoring.failure_callback,
 ) as dag:
     
     fetch_sales_data_from_api = ApiFetchOperator(
