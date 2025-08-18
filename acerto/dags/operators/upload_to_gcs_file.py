@@ -7,7 +7,7 @@ import pandas as pd
 from datetime import datetime
 from airflow.models import BaseOperator
 from airflow.utils.decorators import apply_defaults
-from utils.conver_into_parquet import ConvertIntoParquet
+from utils.convert_into_parquet import ConvertIntoParquet
 from utils.bucket_manager import BucketManager
 
 class UploadToGCSFile(BaseOperator):
